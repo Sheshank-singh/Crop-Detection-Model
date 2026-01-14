@@ -1,0 +1,124 @@
+# Crop Detection System - Project Documentation
+
+## 1. Project Overview
+The **Crop Detection System** is a modular Python-based computer vision application designed to classify crop images into specific categories (e.g., Cotton, Maize, Sugarcane). It utilizes deep learning techniques (specifically ResNet/MobileNet/EfficientNet architectures) to achieve high accuracy.
+
+The system is built with **PyTorch** and follows a pipeline approach:
+`Data Ingestion -> Preprocessing -> Model Training -> Evaluation`
+
+## 2. System Architecture
+
+### 2.1 File Structure
+```
+Crop_Detection/
+├── config.py               # Centralized configuration (paths, params, constants)
+├── main.py                 # Main orchestration script (CLI entry point)
+├── preprocessing.py        # Data cleaning, splitting, augmentation, and loading
+├── models.py               # Model architecture definitions (ModelBuilder)
+├── training.py             # Training loop logic, early stopping, schedulers
+├── evaluation.py           # Metrics calculation and result analysis
+├── logger.py               # Logging utility
+├── predict.py              # Single-image inference script (Currently disabled)
+├── app.py                  # Placeholder for future web application
+├── data/                   # Dataset directory
+├── models/                 # Saved model checkpoints
+├── logs/                   # Execution logs
+└── results/                # Evaluation outputs (metrics.json, confusion matrix)
+```
+
+### 2.2 Key Components
+
+#### **Configuration ([config.py](file:///d:/TIH_2025/28_12_25_20_54/Crop_Detection/config.py))**
+- Central registry for all hyperparameters (batch size, learning rate, epochs).
+- Defines directory paths and `SPLIT_CONFIG` for toggling between 'on_disk' (physical copy) and 'on_fly' (in-memory) dataset splitting.
+- Configures image quality thresholds (Blur, Brightness) and augmentation policies.
+
+#### **Data Preprocessing ([preprocessing.py](file:///d:/TIH_2025/28_12_25_20_54/Crop_Detection/preprocessing.py))**
+- **Quality Control**: Automatically detecting and moving corrupted, blurry, or extremely dark/bright images.
+- **Deduplication**: Uses perceptual hashing (dHash) to identify and remove duplicate images.
+- **Splitting**: Supports splitting data into Train/Val/Test in two modes:
+    - `on_disk`: Physically copies images to `data/split/`.
+    - `on_fly`: Splits file lists in memory to save disk space.
+- **Augmentation**: Supports both:
+    - **On-Disk**: Generating augmented images and saving them to disk (useful for class balancing).
+    - **On-Fly**: Applying PyTorch transforms (`RandomRotation`, `ColorJitter`, etc.) during data loading.
+
+#### **Model Building ([models.py](file:///d:/TIH_2025/28_12_25_20_54/Crop_Detection/models.py))**
+- **[ModelBuilder](file:///d:/TIH_2025/28_12_25_20_54/Crop_Detection/models.py#12-163) Class**: a Factory pattern to instantiate models.
+- **Architectures**: Supports `resnet50`, `resnet18`, `mobilenet_v2`, `efficientnet_b0`.
+- **Transfer Learning**: Automatically loads ImageNet weights and replaces the classification head.
+- **Fine-tuning**: Utility to freeze/unfreeze backbone layers.
+
+#### **Training ([training.py](file:///d:/TIH_2025/28_12_25_20_54/Crop_Detection/training.py))**
+- **[ModelTrainer](file:///d:/TIH_2025/28_12_25_20_54/Crop_Detection/training.py#53-298) Class**: Encapsulates the training loop.
+- **Features**:
+    - Automatic device selection (CUDA/CPU).
+    - Early Stopping based on validation loss.
+    - Learning Rate Schedulers (Cosine, Step, Exponential).
+    - Checkpointing (Saves Best and Final models).
+
+#### **Evaluation ([evaluation.py](file:///d:/TIH_2025/28_12_25_20_54/Crop_Detection/evaluation.py))**
+- **[ModelEvaluator](file:///d:/TIH_2025/28_12_25_20_54/Crop_Detection/evaluation.py#23-214) Class**: Handles comprehensive testing.
+- **Metrics**: Accuracy, Precision, Recall, F1-Score (Overall and Per-Class).
+- **Outputs**:
+    - `metrics.json`: Raw metric values.
+    - `predictions.csv`: Detailed prediction vs ground truth log.
+    - `confusion_matrix.png`: Visual heatmap of classification errors.
+    - `classification_report.txt`: Text-based summary.
+
+## 3. Usage Guide
+
+### 3.1 Setup
+Ensure python dependencies are installed (PyTorch, torchvision, sklearn, etc.).
+
+### 3.2 Running the Pipeline
+The system is controlled via [main.py](file:///d:/TIH_2025/28_12_25_20_54/Crop_Detection/main.py) with CLI arguments.
+
+**Command Structure:**
+```bash
+python main.py [data_dir] [--mode {train,eval,all}] [--device {cuda,cpu}]
+```
+
+**Examples:**
+1. **Full Pipeline (Train + Eval)**:
+   ```bash
+   python main.py data/raw --mode all
+   ```
+
+2. **Training Only**:
+   ```bash
+   python main.py data/raw --mode train
+   ```
+
+3. **Evaluation Only** (Requires trained model):
+   ```bash
+   python main.py data/raw --mode eval
+   ```
+
+4. **Skip Preprocessing (Balancing/Augmentation)**:
+   ```bash
+   python main.py data/raw --skip-processing
+   ```
+
+## 4. Configuration Guide
+Modify [config.py](file:///d:/TIH_2025/28_12_25_20_54/Crop_Detection/config.py) to adjust system behavior:
+
+- **Switch Split Mode**:
+  ```python
+  SPLIT_CONFIG = { "mode": "on_fly" } # numeric/memory efficient
+  ```
+
+- **Adjust Training Hyperparameters**:
+  ```python
+  TRAINING_CONFIG = {
+      "batch_size": 32,
+      "num_epochs": 50,
+      "learning_rate": 1e-4,
+      ...
+  }
+  ```
+
+- **Enable/Disable Augmentation**:
+  ```python
+  AUGMENTATION_SELECTION = 'both' # 'on_disk', 'on_fly', 'both', 'none'
+  ```

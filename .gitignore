@@ -1,0 +1,13 @@
+# Dataset and generated files
+data/
+logs/
+models/
+processed/
+results/
+corrupted_image/
+split/
+
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
