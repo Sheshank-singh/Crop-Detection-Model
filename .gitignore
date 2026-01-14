@@ -6,6 +6,7 @@ processed/
 results/
 corrupted_image/
 split/
+experiments/
 
 # Python cache
 __pycache__/

@@ -39,6 +39,29 @@ def main(args):
     Args:
         args: Command line arguments
     """
+    # Initialize Experiment
+    if args.mode in ['train', 'all']:
+        experiment_dir, models_dir, logs_dir, results_dir = config.setup_experiment()
+        
+        # Override config paths for this run
+        config.MODELS_DIR = models_dir
+        config.LOGS_DIR = logs_dir
+        config.RESULTS_DIR = results_dir
+        
+        # Update config dictionaries to use new paths
+        config.CHECKPOINT_CONFIG['best_model_path'] = models_dir / "best_model.pth"
+        config.CHECKPOINT_CONFIG['final_model_path'] = models_dir / "final_model.pth"
+        config.EVALUATION_CONFIG['predictions_file'] = results_dir / "predictions.csv"
+        config.LOGGING_CONFIG['log_file'] = logs_dir / "training.log"
+        
+        # Save experiment config
+        config.save_config(experiment_dir)
+        
+        print(f"\n✓ Experiment initialized at: {experiment_dir}")
+    else:
+        # For eval-only mode, we use default paths or paths from args (future improvement)
+        print("\n⚠ Evaluation mode: Using default/existing paths defined in config.py")
+
     # Setup logging to save all outputs to log file
     log_file = setup_logging(log_dir=str(config.LOGS_DIR))
 

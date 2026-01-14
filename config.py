@@ -5,6 +5,9 @@ Centralizes all hyperparameters and settings.
 
 from pathlib import Path
 
+import json
+from datetime import datetime
+
 # Task Metadata
 TASK_METADATA = {
     "task_name": "Image Classification",
@@ -16,13 +19,52 @@ PROJECT_ROOT = Path(__file__).parent
 DATA_DIR = PROJECT_ROOT / "data"
 RAW_DATA_DIR = DATA_DIR / "raw"
 PROCESSED_DATA_DIR = PROJECT_ROOT / "processed"
+EXPERIMENTS_DIR = PROJECT_ROOT / "experiments"
+
+# Default paths (backward compatibility / inference)
 MODELS_DIR = PROJECT_ROOT / "models"
 LOGS_DIR = PROJECT_ROOT / "logs"
 RESULTS_DIR = PROJECT_ROOT / "results"
 
-# Create directories
-for directory in [DATA_DIR, RAW_DATA_DIR, PROCESSED_DATA_DIR, MODELS_DIR, LOGS_DIR, RESULTS_DIR]:
+def setup_experiment():
+    """
+    Creates a new timestamped experiment directory and updates global paths.
+    Returns the new paths for the current run.
+    """
+    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+    experiment_dir = EXPERIMENTS_DIR / f"run_{timestamp}"
+    
+    # Create experiment subdirectories
+    new_models_dir = experiment_dir / "models"
+    new_logs_dir = experiment_dir / "logs"
+    new_results_dir = experiment_dir / "results"
+    
+    for directory in [new_models_dir, new_logs_dir, new_results_dir]:
+        directory.mkdir(parents=True, exist_ok=True)
+        
+    return experiment_dir, new_models_dir, new_logs_dir, new_results_dir
+
+def save_config(experiment_dir):
+    """Saves the current configuration to the experiment directory."""
+    config_data = {
+        "TASK_METADATA": TASK_METADATA,
+        "DATASET_CONFIG": DATASET_CONFIG,
+        "TRAINING_CONFIG": TRAINING_CONFIG,
+        "MODEL_CONFIG": MODEL_CONFIG,
+        "AUGMENTATION_CONFIG": AUGMENTATION_CONFIG,
+        "AUGMENTATION_CONFIG_ADVANCED": AUGMENTATION_CONFIG_ADVANCED,
+        "QUALITY_CONTROL_CONFIG": QUALITY_CONTROL_CONFIG,
+        "CHECKPOINT_CONFIG": {k: str(v) for k, v in CHECKPOINT_CONFIG.items()},
+        "EVALUATION_CONFIG": {k: str(v) for k, v in EVALUATION_CONFIG.items()}
+    }
+    
+    with open(experiment_dir / "config.json", "w") as f:
+        json.dump(config_data, f, indent=4)
+
+# Create default directories
+for directory in [DATA_DIR, RAW_DATA_DIR, PROCESSED_DATA_DIR, MODELS_DIR, LOGS_DIR, RESULTS_DIR, EXPERIMENTS_DIR]:
     directory.mkdir(parents=True, exist_ok=True)
+
 
 # Split Configuration
 # Options: 'on_disk', 'on_fly'
