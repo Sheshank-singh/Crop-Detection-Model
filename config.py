@@ -69,7 +69,7 @@ for directory in [DATA_DIR, RAW_DATA_DIR, PROCESSED_DATA_DIR, MODELS_DIR, LOGS_D
 # Split Configuration
 # Options: 'on_disk', 'on_fly'
 SPLIT_CONFIG = {
-    "mode": "on_disk"  # Change to 'on_fly' for in-memory splitting without physical copies
+    "mode": "on_fly"  # Change to 'on_fly' for in-memory splitting without physical copies
 }
 
 # Dataset configuration
@@ -89,7 +89,7 @@ DATASET_CONFIG = {
 # 'on_fly': Apply augmentation dynamically in memory during training (PyTorch Transforms).
 # 'both': Apply both.
 # 'none': No augmentation.
-AUGMENTATION_SELECTION = 'on_disk'
+AUGMENTATION_SELECTION = 'on_fly'
 
 # Dataset Augmentation Strategy
 # Controls how the dataset is augmented on disk before training.

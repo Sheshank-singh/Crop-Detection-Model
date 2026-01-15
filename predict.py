@@ -12,8 +12,8 @@
 # import sys
 
 
-# # Crop class names (must match training order)
-# CLASS_NAMES = [
+# # Crop class names (fallback)
+# FALLBACK_CLASS_NAMES = [
 #     'Cotton',
 #     'Ground nut',
 #     'Maize',
@@ -30,7 +30,33 @@
 # NORMALIZE_STD = [0.229, 0.224, 0.225]
 
 
-# def load_model(model_path: Path, num_classes: int = 7, device: str = 'cpu'):
+# def load_class_names(model_path: Path):
+#     """
+#     Load class names from class_indices.json in the same directory as the model.
+#     Returns list of class names sorted by index.
+#     """
+#     import json
+    
+#     class_map_path = model_path.parent / "class_indices.json"
+    
+#     if class_map_path.exists():
+#         try:
+#             with open(class_map_path, 'r') as f:
+#                 class_to_idx = json.load(f)
+#             # Sort by index to get correct order
+#             sorted_classes = sorted(class_to_idx.items(), key=lambda x: x[1])
+#             class_names = [k for k, v in sorted_classes]
+#             print(f"[OK] Loaded class names from {class_map_path}")
+#             return class_names
+#         except Exception as e:
+#             print(f"[!] Error loading class map: {e}")
+            
+#     print(f"[!] Warning: class_indices.json not found at {class_map_path}")
+#     print("    Using fallback/hardcoded class names. Verify this matches training!")
+#     return FALLBACK_CLASS_NAMES
+
+
+# def load_model(model_path: Path, num_classes: int, device: str = 'cpu'):
 #     """
 #     Load the trained ResNet50 model from checkpoint.
 
@@ -124,13 +150,14 @@
 #         sys.exit(1)
 
 
-# def predict(model, image_tensor, device: str = 'cpu'):
+# def predict(model, image_tensor, class_names, device: str = 'cpu'):
 #     """
 #     Run inference and get prediction probabilities.
 
 #     Args:
 #         model: Trained PyTorch model
 #         image_tensor: Preprocessed image tensor
+#         class_names: List of class names
 #         device: Device to run inference on
 
 #     Returns:
@@ -151,7 +178,7 @@
 #             probs = probabilities.cpu().numpy()[0]
 
 #         # Create dictionary mapping class names to probabilities
-#         predictions = {CLASS_NAMES[i]: float(probs[i]) for i in range(len(CLASS_NAMES))}
+#         predictions = {class_names[i]: float(probs[i]) for i in range(len(class_names))}
 
 #         return predictions
 
@@ -163,7 +190,7 @@
 # def display_results(image_path: Path, predictions: dict):
 #     """
 #     Display prediction results in formatted console output.
-#     Shows all 7 crop classes with confidence scores sorted by probability.
+#     Shows all crop classes with confidence scores sorted by probability.
 
 #     Args:
 #         image_path: Path to input image
@@ -254,15 +281,18 @@
 #         device = 'cpu'
 
 #     print(f"Using device: {device.upper()}")
+    
+#     # Load class names
+#     class_names = load_class_names(model_path)
 
 #     # Load model
-#     model = load_model(model_path, num_classes=len(CLASS_NAMES), device=device)
+#     model = load_model(model_path, num_classes=len(class_names), device=device)
 
 #     # Preprocess image
 #     image_tensor = preprocess_image(image_path)
 
 #     # Run prediction
-#     predictions = predict(model, image_tensor, device=device)
+#     predictions = predict(model, image_tensor, class_names, device=device)
 
 #     # Display results
 #     display_results(image_path, predictions)

@@ -183,6 +183,13 @@ def main(args):
     
     print(f"✓ Number of classes: {len(class_to_idx)}")
     print(f"✓ Classes: {list(class_to_idx.keys())}")
+
+    # Save class_map to JSON
+    import json
+    class_map_path = models_dir / "class_indices.json"
+    with open(class_map_path, 'w') as f:
+        json.dump(class_to_idx, f, indent=4)
+    print(f"✓ Class map saved to: {class_map_path}")
     
     # Step 4: Build model
     print_step(4, "MODEL BUILDING")
